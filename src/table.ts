@@ -15,16 +15,17 @@ export type FdsTableItem = object
  * Table component.
  *
  * @property {boolean} striped - Zebra-striping style for the table rows.
- * @property {FdsTableItem[]} items - Data for the table.
+ * @template T - Row type shared by items and renderItem.
+ * @property {T[]} items - Data for the table.
  * @property {function} renderHeader - Render function for the table header. Use tr and th tags in the function.
  * @property {function} renderItem - Render function for a table row. Item is given as a parameter. Use tr and td tags in the function.
  *
  */
-export class FdsTable extends LitElement {
+export class FdsTable<T extends FdsTableItem = FdsTableItem> extends LitElement {
   @property() striped: boolean = true
-  @property() items: FdsTableItem[] = []
+  @property() items: T[] = []
   @property() renderHeader: () => TemplateResult | typeof nothing = () => nothing
-  @property() renderItem: (item: FdsTableItem) => TemplateResult | typeof nothing = () => nothing
+  @property() renderItem: (item: T) => TemplateResult | typeof nothing = () => nothing
 
   override render(): TemplateResult {
     return html`

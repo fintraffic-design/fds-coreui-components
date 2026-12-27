@@ -1,6 +1,7 @@
 import { StoryObj, Meta, StoryFn } from '@storybook/web-components'
 import { html, TemplateResult } from 'lit'
 import { FdsButtonVariant } from '../button.js'
+import type { FdsTable } from '../table.js'
 import '../define/fds-table.js'
 import '../define/fds-checkbox.js'
 import '../define/fds-button.js'
@@ -23,7 +24,7 @@ function renderHeader(): TemplateResult {
   </tr>`
 }
 
-function renderItem(item: Item): TemplateResult {
+const renderItem: FdsTable<Item>['renderItem'] = (item): TemplateResult => {
   return html`<tr>
     <td>${item.column1}</td>
     <td>${item.column2}</td>
@@ -45,7 +46,7 @@ export default {
         // Source code is written here because functions are not visible in "show code" feature in Storybook.
         code:
           '<fds-table .items=${items} .renderHeader=${renderHeader} .renderItem=${renderItem}>\n</fds-table>' +
-          `\n${renderHeader}\n${renderItem}`,
+          `\n${renderHeader}\nconst renderItem = ${renderItem}`,
         language: 'typescript',
       },
     },
@@ -101,7 +102,7 @@ export default {
       control: false,
     },
   },
-} as Meta
+} satisfies Meta<FdsTable<Item>>
 
 const Template: StoryFn = ({ striped }) => {
   return html`<fds-table

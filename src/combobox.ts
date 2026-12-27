@@ -143,13 +143,26 @@ export class FdsCombobox extends LitElement {
     this.blur()
   }
 
-  private handleInputKeydown(e: KeyboardEvent): void {
+  private async handleInputKeydown(e: KeyboardEvent): Promise<void> {
     const { shadowRoot } = this
     if (!shadowRoot) {
       return
     }
 
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      if (!this._open) {
+        this._open = true
+        return
+      }
+    }
+
     this._open = true
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      e.preventDefault()
+      // Opening the list schedules a Lit render before the options can be queried.
+      await this.updateComplete
+    }
 
     const selected = shadowRoot.querySelector('.selected')
 
@@ -167,8 +180,6 @@ export class FdsCombobox extends LitElement {
     }
 
     if (e.key === 'ArrowUp') {
-      e.preventDefault()
-
       if (selected) {
         this.addSelectedTo(selected.previousElementSibling)
       } else {
@@ -176,8 +187,6 @@ export class FdsCombobox extends LitElement {
       }
       this.scrollToView()
     } else if (e.key === 'ArrowDown') {
-      e.preventDefault()
-
       if (selected) {
         this.addSelectedTo(selected.nextElementSibling)
       } else {

@@ -1,3 +1,4 @@
+import { expect, fireEvent } from '@storybook/test'
 import { StoryObj, Meta, StoryFn } from '@storybook/web-components'
 import { html } from 'lit'
 import '../define/fds-combobox.js'
@@ -118,6 +119,32 @@ const Template: StoryFn = ({ options, value, disabled, error, placeholder, addNe
 
 export const Combobox: StoryObj = {
   render: Template,
+}
+
+export const KeyboardNavigation: StoryObj = {
+  render: Template,
+  play: async ({ canvasElement }) => {
+    const combobox = canvasElement.querySelector('fds-combobox')
+    const input = combobox?.shadowRoot?.querySelector('input')
+    if (!input || !combobox) {
+      throw new Error('Combobox input not found')
+    }
+
+    input.focus()
+    await fireEvent.keyDown(input, { key: 'Enter' })
+    await expect(input).toHaveAttribute('aria-expanded', 'true')
+    await fireEvent.keyDown(input, { key: 'ArrowDown' })
+    await fireEvent.keyDown(input, { key: 'Enter' })
+    await expect(input).toHaveValue('foo')
+    await expect(input).toHaveAttribute('aria-expanded', 'false')
+
+    input.focus()
+    await fireEvent.keyDown(input, { key: 'ArrowUp' })
+    await combobox.updateComplete
+    await fireEvent.keyDown(input, { key: 'Enter' })
+    await combobox.updateComplete
+    await expect(input).toHaveValue('foo 3')
+  },
 }
 
 export const LongText: StoryObj = {

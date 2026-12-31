@@ -27,6 +27,8 @@ export enum FdsNavigationVariant {
 export interface FdsNavigationItem<T = string> {
   label: string
   value: T
+  /** Render a native link when a destination is supplied. */
+  href?: string
   position?: FdsNavigationItemPosition
   verticalMenuOrder?: number
   icon?: FdsIconType
@@ -117,16 +119,40 @@ export class FdsNavigation extends LitElement {
 
   renderItem(item: FdsNavigationItem, clazz: string = ''): TemplateResult {
     const verticalMenuOrder = item.verticalMenuOrder ?? 0
+    const label = html`
+      ${item.icon && html`<fds-icon class="item__icon" .icon="${item.icon}"></fds-icon>`}
+      <span>${item.label}</span>
+    `
     return html` <li
-      @click=${(): void => this.handleSelect(item)}
       class="item ${this.selected === item ? 'item--active' : ''} ${clazz}"
       style=${styleMap({ order: verticalMenuOrder })}
     >
-      <div class="item__label">
-        ${item.icon && html`<fds-icon class="item__icon" .icon="${item.icon}"></fds-icon>`}
-        <span>${item.label}</span>
-      </div>
+      ${item.href !== undefined
+        ? html`<a
+            class="item__label"
+            href=${item.href}
+            aria-current=${this.selected === item ? 'page' : nothing}
+            @click=${(event: MouseEvent): void => this.handleLinkClick(event, item)}
+            >${label}</a
+          >`
+        : html`<button class="item__label" type="button" @click=${(): void => this.handleSelect(item)}>
+            ${label}
+          </button>`}
     </li>`
+  }
+
+  private handleLinkClick(event: MouseEvent, item: FdsNavigationItem): void {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return
+    }
+    this.handleSelect(item)
   }
 
   handleSelect(item: FdsNavigationItem): void {
@@ -167,6 +193,7 @@ export class FdsNavigation extends LitElement {
     }
 
     .item {
+      position: relative;
       cursor: pointer;
       display: grid;
       grid-template-rows: auto 0;
@@ -183,6 +210,20 @@ export class FdsNavigation extends LitElement {
 
     .item__label {
       align-items: end;
+      color: inherit;
+      font: inherit;
+      text-decoration: none;
+      cursor: inherit;
+      border: 0;
+      padding: 0;
+      background: none;
+    }
+
+    /* Include the existing padding in the link or button hit area. */
+    .item__label::before {
+      content: '';
+      position: absolute;
+      inset: 0;
     }
 
     .item__icon {

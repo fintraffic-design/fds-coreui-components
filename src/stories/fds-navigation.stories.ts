@@ -1,11 +1,12 @@
 import { StoryObj, StoryFn } from '@storybook/web-components'
 import { html } from 'lit'
+import { expect } from '@storybook/test'
 import '../define/fds-navigation.js'
 import { FdsNavigationItem, FdsNavigationVariant, FdsNavigationItemPosition } from '../navigation.js'
 
 const items: FdsNavigationItem[] = [
-  { label: 'Areatool', value: 'home' },
-  { label: 'History', value: 'history' },
+  { label: 'Areatool', value: 'home', href: '#home' },
+  { label: 'History', value: 'history', href: '#history' },
   { label: 'Settings', value: 'settings', position: FdsNavigationItemPosition.right, icon: 'settings' },
 ]
 
@@ -47,7 +48,7 @@ export default {
     },
     items: {
       description:
-        'List of destinations for the navigation header. In addition to label and value, an item can have an optional icon and its position can be set to be left (default) or right.  <br><br>\
+        'Supply href for a native link. Items without href are buttons that emit select. In addition to label and value, an item can have an optional icon and its position can be set to be left (default) or right.  <br><br>\
         `FdsNavigationItem[]`',
       table: {
         category: 'Properties',
@@ -114,4 +115,48 @@ const Template: StoryFn = ({ variant, slot, verticalMenuNavText }) => {
 
 export const Navigation: StoryObj = {
   render: Template,
+  play: async ({ canvasElement }) => {
+    const nav = canvasElement.querySelector('fds-navigation')!
+    await nav.updateComplete
+    const root = nav.shadowRoot!
+    const link = root.querySelector<HTMLAnchorElement>('a[href="#history"]')!
+    const action = root.querySelector<HTMLButtonElement>('li button')!
+
+    await expect(link.textContent?.trim()).toBe('History')
+    await expect(action.type).toBe('button')
+    const selections: FdsNavigationItem[] = []
+    const selected = (event: Event): void => {
+      selections.push((event as CustomEvent<FdsNavigationItem>).detail)
+    }
+    // Cancel navigation after checking that the component left it to the browser.
+    const click = (options: MouseEventInit): boolean => {
+      let prevented = false
+      root.addEventListener(
+        'click',
+        event => {
+          prevented = event.defaultPrevented
+          event.preventDefault()
+        },
+        { once: true }
+      )
+      link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ...options }))
+      return prevented
+    }
+
+    nav.addEventListener('select', selected)
+    try {
+      for (const options of [{ ctrlKey: true }, { metaKey: true }, { button: 1 }]) {
+        await expect(click(options)).toBe(false)
+      }
+      await expect(selections).toHaveLength(0)
+      await expect(click({})).toBe(false)
+      await nav.updateComplete
+      await expect(link.getAttribute('aria-current')).toBe('page')
+      action.click()
+      await expect(selections).toEqual([items[1], items[2]])
+    } finally {
+      nav.removeEventListener('select', selected)
+      nav.selected = items[0]
+    }
+  },
 }
